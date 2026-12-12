@@ -77,7 +77,7 @@ export function PriceListsPage() {
               setEditing(r); setErrMsg(null);
               reset({
                 code: r.code, name: r.name, effectiveFrom: r.effectiveFrom, effectiveTo: r.effectiveTo ?? '',
-                isDefault: r.isDefault, active: r.active,
+                isDefault: Boolean(r.isDefault), active: Boolean(r.active),
                 items: r.items.map((it) => ({ skuId: it.skuId, unitPrice: it.unitPrice, minOrderQty: it.minOrderQty })),
               });
               setModalOpen(true);

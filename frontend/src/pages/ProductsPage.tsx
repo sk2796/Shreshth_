@@ -89,6 +89,7 @@ export function ProductsPage() {
         : apiFetch<SkuDto>('/masters/skus', { method: 'POST', body: JSON.stringify(v) }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['skus'] });
+      qc.invalidateQueries({ queryKey: ['skus-all'] });
       setSkuModal(false);
     },
     onError: (e) => setErrMsg(e instanceof ApiError ? e.message : 'Save failed'),
@@ -125,7 +126,7 @@ export function ProductsPage() {
                 skuForm.reset({
                   productId: r.productId, unitId: r.unitId, code: r.code, name: r.name,
                   packWeightKg: r.packWeightKg, mrp: r.mrp, defaultSellingPrice: r.defaultSellingPrice,
-                  reorderLevelQty: r.reorderLevelQty, barcode: r.barcode ?? '', active: r.active, sellable: r.sellable,
+                  reorderLevelQty: r.reorderLevelQty, barcode: r.barcode ?? '', active: Boolean(r.active), sellable: Boolean(r.sellable),
                 });
                 setSkuModal(true);
               }}
