@@ -121,6 +121,10 @@ public class SkuService {
         entity.setShelfLifeDays(request.shelfLifeDays());
         entity.setFssaiLicenseNo(request.fssaiLicenseNo());
         entity.setActive(request.active());
+        boolean defaultSellable = product.getItemType() == com.shreshth.erp.masters.entity.ItemType.FINISHED_GOOD
+                || product.getItemType() == com.shreshth.erp.masters.entity.ItemType.BYPRODUCT
+                || product.getItemType() == com.shreshth.erp.masters.entity.ItemType.SEMI_FINISHED;
+        entity.setSellable(request.sellable() != null ? request.sellable() : defaultSellable);
     }
 
     private Sku findOrThrow(UUID id) {

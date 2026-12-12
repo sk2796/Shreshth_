@@ -53,6 +53,9 @@ public class Sku extends BaseTenantEntity {
     @Column(name = "active", nullable = false)
     private boolean active = true;
 
+    @Column(name = "sellable", nullable = false)
+    private boolean sellable = true;
+
     public Product getProduct() {
         return product;
     }
@@ -147,5 +150,13 @@ public class Sku extends BaseTenantEntity {
 
     public void setActive(boolean active) {
         this.active = active;
+    }
+
+    public boolean isSellable() {
+        return sellable;
+    }
+
+    public void setSellable(boolean sellable) {
+        this.sellable = sellable;
     }
 }

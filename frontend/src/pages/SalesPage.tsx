@@ -186,9 +186,7 @@ export function SalesPage() {
   });
 
   const customers = customersQuery.data?.content ?? [];
-  const sellableSkus = (skusQuery.data?.content ?? []).filter(
-    (s) => s.itemType === 'FINISHED_GOOD' || s.itemType === 'SEMI_FINISHED' || s.itemType === 'BYPRODUCT'
-  );
+  const sellableSkus = (skusQuery.data?.content ?? []).filter((s) => s.active && s.sellable);
   const warehouses = whQuery.data?.content ?? [];
   const taxes = taxQuery.data?.content ?? [];
 

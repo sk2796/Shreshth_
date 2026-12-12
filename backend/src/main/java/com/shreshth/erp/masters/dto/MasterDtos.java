@@ -193,7 +193,7 @@ public final class MasterDtos {
             UUID unitId, String unitCode, String code, String name,
             BigDecimal packWeightKg, BigDecimal mrp, BigDecimal defaultSellingPrice,
             BigDecimal reorderLevelQty, String barcode, Integer shelfLifeDays, String fssaiLicenseNo,
-            boolean active, Instant createdAt, Instant updatedAt
+            boolean active, boolean sellable, Instant createdAt, Instant updatedAt
     ) {}
 
     public record SkuRequest(
@@ -208,8 +208,19 @@ public final class MasterDtos {
             @Size(max = 64) String barcode,
             boolean active,
             @Min(1) Integer shelfLifeDays,
-            @Size(max = 30) String fssaiLicenseNo
-    ) {}
+            @Size(max = 30) String fssaiLicenseNo,
+            Boolean sellable
+    ) {
+        public SkuRequest(
+                UUID productId, UUID unitId, String code, String name,
+                BigDecimal packWeightKg, BigDecimal mrp, BigDecimal defaultSellingPrice,
+                BigDecimal reorderLevelQty, String barcode, boolean active,
+                Integer shelfLifeDays, String fssaiLicenseNo
+        ) {
+            this(productId, unitId, code, name, packWeightKg, mrp, defaultSellingPrice,
+                    reorderLevelQty, barcode, active, shelfLifeDays, fssaiLicenseNo, null);
+        }
+    }
 
     // Price Lists
     public record PriceListItemDto(

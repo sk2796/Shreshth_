@@ -214,6 +214,7 @@ export interface SkuDto {
   reorderLevelQty: string;
   barcode?: string | null;
   active: boolean;
+  sellable: boolean;
 }
 
 export interface PriceListItemDto {

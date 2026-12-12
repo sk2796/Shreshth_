@@ -33,6 +33,7 @@ const skuSchema = z.object({
   reorderLevelQty: z.string().regex(/^\d+(\.\d{1,3})?$/, 'Up to 3 decimals'),
   barcode: z.string().max(64).optional(),
   active: z.boolean(),
+  sellable: z.boolean(),
 });
 
 type ProductForm = z.infer<typeof productSchema>;
@@ -101,6 +102,15 @@ export function ProductsPage() {
     { key: 'mrp', header: 'MRP (₹)', align: 'right', render: (r) => r.mrp },
     { key: 'price', header: 'Selling (₹)', align: 'right', render: (r) => r.defaultSellingPrice },
     { key: 'reorder', header: 'Reorder Level', align: 'right', render: (r) => r.reorderLevelQty },
+    {
+      key: 'sellable',
+      header: 'Sellable',
+      render: (r) => (
+        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${r.sellable ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`}>
+          {r.sellable ? 'Yes' : 'No'}
+        </span>
+      ),
+    },
     ...(canEdit
       ? [{
           key: 'actions',
@@ -115,7 +125,7 @@ export function ProductsPage() {
                 skuForm.reset({
                   productId: r.productId, unitId: r.unitId, code: r.code, name: r.name,
                   packWeightKg: r.packWeightKg, mrp: r.mrp, defaultSellingPrice: r.defaultSellingPrice,
-                  reorderLevelQty: r.reorderLevelQty, barcode: r.barcode ?? '', active: r.active,
+                  reorderLevelQty: r.reorderLevelQty, barcode: r.barcode ?? '', active: r.active, sellable: r.sellable,
                 });
                 setSkuModal(true);
               }}
@@ -195,7 +205,7 @@ export function ProductsPage() {
                   productId: productsQuery.data?.content[0]?.id ?? '',
                   unitId: unitsQuery.data?.content[0]?.id ?? '',
                   code: '', name: '', packWeightKg: '5.000', mrp: '0.00',
-                  defaultSellingPrice: '0.00', reorderLevelQty: '50.000', barcode: '', active: true,
+                  defaultSellingPrice: '0.00', reorderLevelQty: '50.000', barcode: '', active: true, sellable: true,
                 });
                 setSkuModal(true);
               }}
@@ -290,7 +300,10 @@ export function ProductsPage() {
             <FormField label="Default Selling Price (₹)" required error={skuForm.formState.errors.defaultSellingPrice?.message}>{(id, db) => <TextInput id={id} aria-describedby={db} {...skuForm.register('defaultSellingPrice')} />}</FormField>
             <FormField label="Reorder Level Qty" required error={skuForm.formState.errors.reorderLevelQty?.message}>{(id, db) => <TextInput id={id} aria-describedby={db} {...skuForm.register('reorderLevelQty')} />}</FormField>
           </div>
-          <label className="flex items-center gap-2 text-xs font-medium"><input type="checkbox" {...skuForm.register('active')} /> Active</label>
+          <div className="flex flex-wrap gap-4">
+            <label className="flex items-center gap-2 text-xs font-medium"><input type="checkbox" {...skuForm.register('active')} /> Active</label>
+            <label className="flex items-center gap-2 text-xs font-medium"><input type="checkbox" {...skuForm.register('sellable')} /> Sellable to Customers</label>
+          </div>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setSkuModal(false)} className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs">Cancel</button>
             <button type="submit" className="rounded-md bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[var(--accent-fg)]">Save SKU</button>

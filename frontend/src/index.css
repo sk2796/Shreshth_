@@ -52,6 +52,7 @@ body {
 
 /* Native <dialog> modal scroll containment */
 dialog:modal {
+  margin: auto;
   overscroll-behavior: contain;
   background-color: var(--surface);
   color: var(--text);
