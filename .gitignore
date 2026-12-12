@@ -1,0 +1,29 @@
+# Compiled & build outputs
+target/
+backend/target/
+frontend/dist/
+frontend/node_modules/
+*.class
+*.jar
+*.war
+*.ear
+*.log
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+
+# OS & IDE
+.DS_Store
+.idea/
+*.iml
+.vscode/
+!.vscode/extensions.json
+
+# Test / coverage
+coverage/
+*.lcov
+
+# Local Graphify knowledge graph (rebuild with: graphify update .)
+graphify-out/

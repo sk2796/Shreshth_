@@ -1,0 +1,20 @@
+spring:
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+
+app:
+  jwt:
+    secret: test-only-secret-key-for-integration-tests-minimum-64-bytes-long-abcdef
+    access-expiry-seconds: 900
+    refresh-expiry-seconds: 604800
+  security:
+    login-rate-limit:
+      max-attempts: 20
+      window-seconds: 60
+    lockout:
+      max-failed-attempts: 5
+      duration-minutes: 15
+  seed:
+    enabled: false

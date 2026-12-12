@@ -1,0 +1,20 @@
+package com.shreshth.erp.accounting;
+
+public enum SystemAccountRole {
+    RAW_MATERIAL_INVENTORY,
+    PACKAGING_INVENTORY,
+    WIP_INVENTORY,
+    BULK_FG_INVENTORY,
+    PACKED_FG_INVENTORY,
+    CUSTOMER_RECEIVABLE,
+    VENDOR_PAYABLE,
+    INPUT_GST,
+    OUTPUT_GST,
+    CASH,
+    BANK,
+    DIRECT_COST,
+    OPERATING_EXPENSE,
+    SALES_REVENUE,
+    COGS,
+    INVENTORY_ADJUSTMENT
+}

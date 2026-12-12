@@ -1,0 +1,18 @@
+package com.shreshth.erp.inventory;
+
+public enum StockTxType {
+    OPENING,
+    PURCHASE_GRN,
+    PRODUCTION_ISSUE,
+    PRODUCTION_OUTPUT,
+    PACKAGING_ISSUE,
+    PACKAGING_OUTPUT,
+    JOBWORK_ISSUE,
+    JOBWORK_RECEIPT,
+    PURCHASE_RETURN,
+    SALES_DISPATCH,
+    SALES_RETURN,
+    TRANSFER_OUT,
+    TRANSFER_IN,
+    ADJUSTMENT
+}

@@ -1,0 +1,11 @@
+package com.shreshth.erp.approvals;
+
+public enum ApprovalType {
+    PURCHASE_RATE_VARIANCE,
+    STOCK_ADJUSTMENT,
+    PRODUCTION_LOSS_OVERRIDE,
+    PACKAGING_LOSS_OVERRIDE,
+    DISCOUNT_OVERRIDE,
+    CREDIT_LIMIT_OVERRIDE,
+    MANUAL_JOURNAL
+}

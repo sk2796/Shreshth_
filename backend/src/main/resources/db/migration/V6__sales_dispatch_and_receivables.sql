@@ -1,0 +1,276 @@
+-- Phase 5: Sales Quotations, Orders, FEFO Dispatch, GST Tax Invoices, Credit Notes & Customer Receivables
+
+CREATE TABLE quotations (
+    id              UUID PRIMARY KEY,
+    tenant_id       UUID          NOT NULL REFERENCES tenants(id),
+    quote_no        VARCHAR(40)   NOT NULL,
+    quote_date      DATE          NOT NULL,
+    valid_until     DATE,
+    customer_id     UUID          NOT NULL REFERENCES customers(id),
+    price_list_id   UUID          REFERENCES price_lists(id),
+    subtotal        NUMERIC(15,2) NOT NULL DEFAULT 0.00,
+    discount_amount NUMERIC(15,2) NOT NULL DEFAULT 0.00,
+    tax_amount      NUMERIC(15,2) NOT NULL DEFAULT 0.00,
+    total_amount    NUMERIC(15,2) NOT NULL DEFAULT 0.00,
+    status          VARCHAR(25)   NOT NULL DEFAULT 'OPEN',
+    remarks         VARCHAR(300),
+    created_at      TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+    created_by      VARCHAR(120),
+    updated_by      VARCHAR(120),
+    version         BIGINT        NOT NULL DEFAULT 0,
+    CONSTRAINT uq_quotations_no UNIQUE (tenant_id, quote_no)
+);
+CREATE INDEX idx_quotations_customer ON quotations (tenant_id, customer_id, quote_date DESC);
+
+CREATE TABLE quotation_lines (
+    id              UUID PRIMARY KEY,
+    tenant_id       UUID          NOT NULL REFERENCES tenants(id),
+    quotation_id    UUID          NOT NULL REFERENCES quotations(id) ON DELETE CASCADE,
+    sku_id          UUID          NOT NULL REFERENCES skus(id),
+    quantity_packs  INTEGER       NOT NULL,
+    unit_rate       NUMERIC(15,2) NOT NULL,
+    discount_pct    NUMERIC(6,3)  NOT NULL DEFAULT 0.000,
+    tax_rate_id     UUID          NOT NULL REFERENCES tax_rates(id),
+    taxable_amount  NUMERIC(15,2) NOT NULL,
+    tax_amount      NUMERIC(15,2) NOT NULL,
+    line_total      NUMERIC(15,2) NOT NULL,
+    created_at      TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+    created_by      VARCHAR(120),
+    updated_by      VARCHAR(120),
+    version         BIGINT        NOT NULL DEFAULT 0
+);
+
+CREATE TABLE sales_orders (
+    id                      UUID PRIMARY KEY,
+    tenant_id               UUID          NOT NULL REFERENCES tenants(id),
+    order_no                VARCHAR(40)   NOT NULL,
+    order_date              DATE          NOT NULL,
+    expected_dispatch_date  DATE,
+    customer_id             UUID          NOT NULL REFERENCES customers(id),
+    quotation_id            UUID          REFERENCES quotations(id),
+    price_list_id           UUID          REFERENCES price_lists(id),
+    warehouse_id            UUID          NOT NULL REFERENCES warehouses(id),
+    subtotal                NUMERIC(15,2) NOT NULL DEFAULT 0.00,
+    discount_amount         NUMERIC(15,2) NOT NULL DEFAULT 0.00,
+    tax_amount              NUMERIC(15,2) NOT NULL DEFAULT 0.00,
+    total_amount            NUMERIC(15,2) NOT NULL DEFAULT 0.00,
+    credit_override_pending BOOLEAN       NOT NULL DEFAULT FALSE,
+    credit_override_approved BOOLEAN      NOT NULL DEFAULT FALSE,
+    discount_override_pending BOOLEAN     NOT NULL DEFAULT FALSE,
+    status                  VARCHAR(25)   NOT NULL DEFAULT 'DRAFT',
+    remarks                 VARCHAR(300),
+    created_at              TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+    updated_at              TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+    created_by              VARCHAR(120),
+    updated_by              VARCHAR(120),
+    version                 BIGINT        NOT NULL DEFAULT 0,
+    CONSTRAINT uq_sales_orders_no UNIQUE (tenant_id, order_no)
+);
+CREATE INDEX idx_sales_orders_customer ON sales_orders (tenant_id, customer_id, order_date DESC);
+
+CREATE TABLE sales_order_lines (
+    id              UUID PRIMARY KEY,
+    tenant_id       UUID          NOT NULL REFERENCES tenants(id),
+    sales_order_id  UUID          NOT NULL REFERENCES sales_orders(id) ON DELETE CASCADE,
+    sku_id          UUID          NOT NULL REFERENCES skus(id),
+    ordered_packs   INTEGER       NOT NULL,
+    dispatched_packs INTEGER      NOT NULL DEFAULT 0,
+    invoiced_packs  INTEGER       NOT NULL DEFAULT 0,
+    unit_rate       NUMERIC(15,2) NOT NULL,
+    discount_pct    NUMERIC(6,3)  NOT NULL DEFAULT 0.000,
+    tax_rate_id     UUID          NOT NULL REFERENCES tax_rates(id),
+    taxable_amount  NUMERIC(15,2) NOT NULL,
+    tax_amount      NUMERIC(15,2) NOT NULL,
+    line_total      NUMERIC(15,2) NOT NULL,
+    created_at      TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+    created_by      VARCHAR(120),
+    updated_by      VARCHAR(120),
+    version         BIGINT        NOT NULL DEFAULT 0,
+    CONSTRAINT chk_so_packs_pos CHECK (ordered_packs > 0 AND unit_rate >= 0)
+);
+
+CREATE TABLE delivery_challans (
+    id                  UUID PRIMARY KEY,
+    tenant_id           UUID          NOT NULL REFERENCES tenants(id),
+    challan_no          VARCHAR(40)   NOT NULL,
+    dispatch_date       DATE          NOT NULL,
+    customer_id         UUID          NOT NULL REFERENCES customers(id),
+    sales_order_id      UUID          REFERENCES sales_orders(id),
+    warehouse_id        UUID          NOT NULL REFERENCES warehouses(id),
+    vehicle_no          VARCHAR(30),
+    transporter_name    VARCHAR(120),
+    lr_no               VARCHAR(50),
+    eway_bill_no        VARCHAR(40),
+    total_cogs          NUMERIC(15,2) NOT NULL DEFAULT 0.00,
+    journal_entry_id    UUID          REFERENCES journal_entries(id),
+    status              VARCHAR(25)   NOT NULL DEFAULT 'DISPATCHED',
+    remarks             VARCHAR(300),
+    created_at          TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+    updated_at          TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+    created_by          VARCHAR(120),
+    updated_by          VARCHAR(120),
+    version             BIGINT        NOT NULL DEFAULT 0,
+    CONSTRAINT uq_delivery_challans_no UNIQUE (tenant_id, challan_no)
+);
+CREATE INDEX idx_delivery_challans_tenant ON delivery_challans (tenant_id, dispatch_date DESC);
+
+CREATE TABLE delivery_challan_lines (
+    id                      UUID PRIMARY KEY,
+    tenant_id               UUID          NOT NULL REFERENCES tenants(id),
+    challan_id              UUID          NOT NULL REFERENCES delivery_challans(id) ON DELETE CASCADE,
+    sales_order_line_id     UUID          REFERENCES sales_order_lines(id),
+    sku_id                  UUID          NOT NULL REFERENCES skus(id),
+    batch_id                UUID          NOT NULL REFERENCES stock_batches(id),
+    dispatched_packs        INTEGER       NOT NULL,
+    dispatched_qty_kg       NUMERIC(15,3) NOT NULL,
+    unit_cost_per_kg        NUMERIC(15,2) NOT NULL DEFAULT 0.00,
+    cogs_amount             NUMERIC(15,2) NOT NULL DEFAULT 0.00,
+    created_at              TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+    updated_at              TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+    created_by              VARCHAR(120),
+    updated_by              VARCHAR(120),
+    version                 BIGINT        NOT NULL DEFAULT 0
+);
+
+CREATE TABLE sales_invoices (
+    id                  UUID PRIMARY KEY,
+    tenant_id           UUID          NOT NULL REFERENCES tenants(id),
+    invoice_no          VARCHAR(40)   NOT NULL,
+    invoice_date        DATE          NOT NULL,
+    due_date            DATE          NOT NULL,
+    customer_id         UUID          NOT NULL REFERENCES customers(id),
+    sales_order_id      UUID          REFERENCES sales_orders(id),
+    challan_id          UUID          REFERENCES delivery_challans(id),
+    is_inter_state      BOOLEAN       NOT NULL DEFAULT FALSE,
+    place_of_supply     VARCHAR(10),
+    subtotal            NUMERIC(15,2) NOT NULL,
+    discount_amount     NUMERIC(15,2) NOT NULL DEFAULT 0.00,
+    taxable_amount      NUMERIC(15,2) NOT NULL,
+    cgst_amount         NUMERIC(15,2) NOT NULL DEFAULT 0.00,
+    sgst_amount         NUMERIC(15,2) NOT NULL DEFAULT 0.00,
+    igst_amount         NUMERIC(15,2) NOT NULL DEFAULT 0.00,
+    round_off           NUMERIC(15,2) NOT NULL DEFAULT 0.00,
+    total_amount        NUMERIC(15,2) NOT NULL,
+    paid_amount         NUMERIC(15,2) NOT NULL DEFAULT 0.00,
+    credited_amount     NUMERIC(15,2) NOT NULL DEFAULT 0.00,
+    status              VARCHAR(25)   NOT NULL DEFAULT 'POSTED',
+    journal_entry_id    UUID          REFERENCES journal_entries(id),
+    remarks             VARCHAR(300),
+    created_at          TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+    updated_at          TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+    created_by          VARCHAR(120),
+    updated_by          VARCHAR(120),
+    version             BIGINT        NOT NULL DEFAULT 0,
+    CONSTRAINT uq_sales_invoices_no UNIQUE (tenant_id, invoice_no)
+);
+CREATE INDEX idx_sales_invoices_customer ON sales_invoices (tenant_id, customer_id, invoice_date DESC);
+
+CREATE TABLE sales_invoice_lines (
+    id                  UUID PRIMARY KEY,
+    tenant_id           UUID          NOT NULL REFERENCES tenants(id),
+    invoice_id          UUID          NOT NULL REFERENCES sales_invoices(id) ON DELETE CASCADE,
+    sku_id              UUID          NOT NULL REFERENCES skus(id),
+    batch_number        VARCHAR(60),
+    hsn_code            VARCHAR(12),
+    packs               INTEGER       NOT NULL,
+    weight_kg           NUMERIC(15,3) NOT NULL,
+    unit_rate           NUMERIC(15,2) NOT NULL,
+    discount_pct        NUMERIC(6,3)  NOT NULL DEFAULT 0.000,
+    discount_amount     NUMERIC(15,2) NOT NULL DEFAULT 0.00,
+    taxable_amount      NUMERIC(15,2) NOT NULL,
+    tax_rate_id         UUID          NOT NULL REFERENCES tax_rates(id),
+    cgst_amount         NUMERIC(15,2) NOT NULL DEFAULT 0.00,
+    sgst_amount         NUMERIC(15,2) NOT NULL DEFAULT 0.00,
+    igst_amount         NUMERIC(15,2) NOT NULL DEFAULT 0.00,
+    line_total          NUMERIC(15,2) NOT NULL,
+    created_at          TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+    updated_at          TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+    created_by          VARCHAR(120),
+    updated_by          VARCHAR(120),
+    version             BIGINT        NOT NULL DEFAULT 0
+);
+
+CREATE TABLE sales_credit_notes (
+    id                  UUID PRIMARY KEY,
+    tenant_id           UUID          NOT NULL REFERENCES tenants(id),
+    credit_note_no      VARCHAR(40)   NOT NULL,
+    note_date           DATE          NOT NULL,
+    customer_id         UUID          NOT NULL REFERENCES customers(id),
+    sales_invoice_id    UUID          REFERENCES sales_invoices(id),
+    reason              VARCHAR(300)  NOT NULL,
+    taxable_amount      NUMERIC(15,2) NOT NULL,
+    cgst_amount         NUMERIC(15,2) NOT NULL DEFAULT 0.00,
+    sgst_amount         NUMERIC(15,2) NOT NULL DEFAULT 0.00,
+    igst_amount         NUMERIC(15,2) NOT NULL DEFAULT 0.00,
+    total_amount        NUMERIC(15,2) NOT NULL,
+    journal_entry_id    UUID          REFERENCES journal_entries(id),
+    created_at          TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+    updated_at          TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+    created_by          VARCHAR(120),
+    updated_by          VARCHAR(120),
+    version             BIGINT        NOT NULL DEFAULT 0,
+    CONSTRAINT uq_sales_cn_no UNIQUE (tenant_id, credit_note_no)
+);
+
+CREATE TABLE sales_credit_note_lines (
+    id                  UUID PRIMARY KEY,
+    tenant_id           UUID          NOT NULL REFERENCES tenants(id),
+    credit_note_id      UUID          NOT NULL REFERENCES sales_credit_notes(id) ON DELETE CASCADE,
+    sku_id              UUID          NOT NULL REFERENCES skus(id),
+    warehouse_id        UUID          REFERENCES warehouses(id),
+    condition_status    VARCHAR(20)   NOT NULL DEFAULT 'GOOD',
+    packs               INTEGER       NOT NULL,
+    weight_kg           NUMERIC(15,3) NOT NULL,
+    unit_rate           NUMERIC(15,2) NOT NULL,
+    taxable_amount      NUMERIC(15,2) NOT NULL,
+    tax_rate_id         UUID          NOT NULL REFERENCES tax_rates(id),
+    cgst_amount         NUMERIC(15,2) NOT NULL DEFAULT 0.00,
+    sgst_amount         NUMERIC(15,2) NOT NULL DEFAULT 0.00,
+    igst_amount         NUMERIC(15,2) NOT NULL DEFAULT 0.00,
+    line_total          NUMERIC(15,2) NOT NULL,
+    created_at          TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+    updated_at          TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+    created_by          VARCHAR(120),
+    updated_by          VARCHAR(120),
+    version             BIGINT        NOT NULL DEFAULT 0
+);
+
+CREATE TABLE customer_receipts (
+    id                  UUID PRIMARY KEY,
+    tenant_id           UUID          NOT NULL REFERENCES tenants(id),
+    receipt_no          VARCHAR(40)   NOT NULL,
+    receipt_date        DATE          NOT NULL,
+    customer_id         UUID          NOT NULL REFERENCES customers(id),
+    payment_mode        VARCHAR(20)   NOT NULL,
+    bank_account_id     UUID          REFERENCES ledger_accounts(id),
+    reference_no        VARCHAR(80),
+    amount              NUMERIC(15,2) NOT NULL,
+    unallocated_amount  NUMERIC(15,2) NOT NULL DEFAULT 0.00,
+    journal_entry_id    UUID          REFERENCES journal_entries(id),
+    remarks             VARCHAR(300),
+    created_at          TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+    updated_at          TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+    created_by          VARCHAR(120),
+    updated_by          VARCHAR(120),
+    version             BIGINT        NOT NULL DEFAULT 0,
+    CONSTRAINT uq_customer_receipts_no UNIQUE (tenant_id, receipt_no),
+    CONSTRAINT chk_cust_receipt_pos CHECK (amount > 0 AND unallocated_amount >= 0)
+);
+CREATE INDEX idx_customer_receipts_cust ON customer_receipts (tenant_id, customer_id, receipt_date DESC);
+
+CREATE TABLE customer_receipt_allocations (
+    id                  UUID PRIMARY KEY,
+    tenant_id           UUID          NOT NULL REFERENCES tenants(id),
+    receipt_id          UUID          NOT NULL REFERENCES customer_receipts(id) ON DELETE CASCADE,
+    sales_invoice_id    UUID          NOT NULL REFERENCES sales_invoices(id),
+    allocated_amount    NUMERIC(15,2) NOT NULL,
+    created_at          TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+    updated_at          TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+    created_by          VARCHAR(120),
+    updated_by          VARCHAR(120),
+    version             BIGINT        NOT NULL DEFAULT 0,
+    CONSTRAINT chk_cust_alloc_pos CHECK (allocated_amount > 0)
+);
