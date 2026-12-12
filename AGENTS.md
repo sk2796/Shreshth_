@@ -6,7 +6,11 @@
     `rm -rf backend/target && cd backend && JAVA_HOME=/opt/homebrew/opt/openjdk@25/libexec/openjdk.jdk/Contents/Home ./mvnw verify`
 - **Frontend**: React 19, TypeScript 5.8, Vite 6.4 (`:5173`, proxies `/api` -> `:8080`), Tailwind CSS v4, TanStack Query v5, React Router v7, `react-hook-form` + `zod`, Vitest 3.
   - Verify command: `cd frontend && npm test && npm run build`
-  - UI component conventions: `DataTable` requires `caption` prop; `FormField` uses a render-prop child `(id, describedBy) => <TextInput id={id} ... />`; `ModalDialog` uses native `<dialog>`.
+- **UI & Validation Conventions**:
+  - `DataTable` requires `caption` prop and provides a built-in search bar (`searchable = true`).
+  - `FormField` uses a render-prop child `(id, describedBy) => <TextInput id={id} ... />`; boolean fields use `ToggleSwitch`; `ModalDialog` uses native `<dialog>` centered via `margin: auto`.
+  - Mobile numbers enforce exact 10-digit format (`^[0-9]{10}$`) and per-tenant uniqueness (`FarmerService`, `CustomerService`).
+  - SKUs carry a `sellable` boolean flag (`V9`); only active, sellable SKUs appear in customer sales/invoicing flows.
 - **Local Runtime**:
   - Postgres container: `docker compose --env-file .env.example up -d postgres` (`localhost:5432`, DB `shreshth_erp`, user `shreshth`)
   - Demo login (`APP_SEED_ENABLED=true`): Tenant `SHRESHTH` (also `AARAV`), Username `admin` (or `purchase`/`storekeeper`/`production`/`packaging`/`sales`/`dispatch`/`accounts`/`viewer`), Password `Password@123`.
@@ -26,7 +30,7 @@
   - Never run one `@Transactional` block across multiple tenants while switching `TenantContext` (use `TransactionTemplate` per tenant, as in `DemoDataSeeder`).
   - `AuditService.toJson` always serializes via `jsonMapper.writeValueAsString` for PostgreSQL `jsonb`.
 
-## Implemented Database Schema (Flyway V1–V8)
+## Implemented Database Schema (Flyway V1–V9)
 - `V1__baseline`: `tenants`, `users`, `refresh_tokens`, `audit_events`, `units`, `tax_rates`, `warehouses`, `farmers`, `customers`, `products`, `skus`, `price_lists`, `price_list_items`
 - `V2__blueprint_masters_and_accounting`: `storage_locations`, `boms`, `bom_components`, `approval_logs`, `document_attachments`, `ledger_accounts`, `journal_entries`, `journal_lines`, `tax_transactions`
 - `V3__procurement_and_inventory`: `purchase_indents`, `purchase_indent_lines`, `purchase_orders`, `purchase_order_lines`, `goods_receipts`, `goods_receipt_lines`, `purchase_invoices`, `purchase_invoice_lines`, `stock_batches`, `stock_transactions`, `purchase_returns`, `purchase_return_lines`, `stock_transfers`, `stock_adjustments`, `vendor_payments`, `vendor_payment_allocations`
@@ -35,6 +39,7 @@
 - `V6__sales_dispatch_and_receivables`: `quotations`, `quotation_lines`, `sales_orders`, `sales_order_lines`, `delivery_challans`, `delivery_challan_lines`, `sales_invoices`, `sales_invoice_lines`, `sales_credit_notes`, `sales_credit_note_lines`, `customer_receipts`, `customer_receipt_allocations`
 - `V7__crm_leads_and_pipeline`: `crm_leads`, `crm_interactions`
 - `V8__platform_backups_and_sync`: `platform_backups`, `platform_sync_runs`
+- `V9__sku_sellable_flag`: `skus.sellable` boolean column
 
 ## Implemented Module & Route Map
 | Domain | Backend Package & Base Endpoint | Frontend Route & Page |
@@ -64,6 +69,6 @@ Architecture diagrams: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Full spec: 
 - **Phase 5**: Sales, GST Invoicing (PDF), Dispatch, Credit Control & Receivables (`V6`) — **Done**
 - **Phase 6**: MIS Dashboard Charts & Excel/CSV/PDF Import-Export — **Done**
 - **Phase 7**: CRM Leads, Interactions, Follow-Ups & Pipeline (`V7`) — **Done**
-- **Phase 8**: Windows `jpackage` Desktop Installer, Embedded PG Backup/Restore, Offline-First Cloud Sync & Hardening (`V8`) — **Done**
+- **Phase 8**: Windows `jpackage` Desktop Installer (`.github/workflows/windows-installer.yml`), Embedded PG Backup/Restore, Offline-First Cloud Sync & Hardening (`V8`–`V9`) — **Done**
 
 Always: propose phase plan & wait for approval -> implement -> verify backend (`./mvnw verify`) + frontend (`npm test && npm run build`) -> update `AGENTS.md` (and refresh local knowledge graph if configured) -> summarize results.
