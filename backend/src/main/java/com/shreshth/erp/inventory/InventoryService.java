@@ -189,8 +189,14 @@ public class InventoryService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         if (totalAvailable.compareTo(remainingNeeded) < 0) {
+            String skuLabel = skuRepository.findById(skuId)
+                    .map(s -> s.getCode() + " (" + s.getName() + ")")
+                    .orElse(skuId.toString());
+            String warehouseLabel = warehouseRepository.findById(warehouseId)
+                    .map(w -> w.getCode() + " (" + w.getName() + ")")
+                    .orElse(warehouseId.toString());
             throw new DomainException.BusinessRuleViolationException(
-                    "Insufficient released stock for SKU " + skuId + " in warehouse " + warehouseId
+                    "Insufficient released stock for SKU " + skuLabel + " in warehouse " + warehouseLabel
                             + ". Available=" + totalAvailable + ", requested=" + remainingNeeded);
         }
 
