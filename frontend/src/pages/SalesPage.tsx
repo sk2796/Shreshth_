@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useForm } from 'react-hook-form';
-import { CheckCircle2, FileDown, Plus, Truck } from 'lucide-react';
+import { useFieldArray, useForm } from 'react-hook-form';
+import { CheckCircle2, FileDown, Plus, Trash2, Truck } from 'lucide-react';
 import { apiFetch, ApiError, downloadAuthorizedFile } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import type {
@@ -19,6 +19,22 @@ import type {
 import { DataTable, type ColumnDef } from '../components/DataTable';
 import { ModalDialog } from '../components/ModalDialog';
 import { FormField, SelectInput, TextInput } from '../components/FormControls';
+
+interface LineFormValue {
+  skuId: string;
+  packs: string;
+  unitRate: string;
+  discountPct: string;
+  taxRateId: string;
+}
+
+interface DispatchLineFormValue {
+  salesOrderLineId: string;
+  skuId: string;
+  skuLabel: string;
+  remainingPacks: number;
+  packs: string;
+}
 
 export function SalesPage() {
   const { hasAnyRole } = useAuth();
@@ -44,18 +60,26 @@ export function SalesPage() {
   const whQuery = useQuery({ queryKey: ['wh-all'], queryFn: () => apiFetch<PageResponse<WarehouseDto>>('/masters/warehouses?size=50') });
   const taxQuery = useQuery({ queryKey: ['tax-all'], queryFn: () => apiFetch<PageResponse<TaxRateDto>>('/masters/tax-rates?size=50') });
 
-  const quoteForm = useForm({
-    defaultValues: { quoteDate: new Date().toISOString().slice(0, 10), customerId: '', skuId: '', packs: '100', unitRate: '46.00', discountPct: '0.000', taxRateId: '' },
+  const quoteForm = useForm<{ quoteDate: string; customerId: string; lines: LineFormValue[] }>({
+    defaultValues: { quoteDate: new Date().toISOString().slice(0, 10), customerId: '', lines: [{ skuId: '', packs: '100', unitRate: '46.00', discountPct: '0.000', taxRateId: '' }] },
   });
-  const orderForm = useForm({
-    defaultValues: { orderDate: new Date().toISOString().slice(0, 10), customerId: '', warehouseId: '', skuId: '', packs: '50', unitRate: '46.00', discountPct: '0.000', taxRateId: '', remarks: '' },
+  const quoteLines = useFieldArray({ control: quoteForm.control, name: 'lines' });
+
+  const orderForm = useForm<{ orderDate: string; customerId: string; warehouseId: string; remarks: string; lines: LineFormValue[] }>({
+    defaultValues: { orderDate: new Date().toISOString().slice(0, 10), customerId: '', warehouseId: '', remarks: '', lines: [{ skuId: '', packs: '50', unitRate: '46.00', discountPct: '0.000', taxRateId: '' }] },
   });
-  const dispatchForm = useForm({
-    defaultValues: { dispatchDate: new Date().toISOString().slice(0, 10), vehicleNo: 'MP-04-GC-1122', transporterName: 'Shreshth Transport', lrNo: '', packs: '50' },
+  const orderLines = useFieldArray({ control: orderForm.control, name: 'lines' });
+
+  const dispatchForm = useForm<{ dispatchDate: string; vehicleNo: string; transporterName: string; lrNo: string; lines: DispatchLineFormValue[] }>({
+    defaultValues: { dispatchDate: new Date().toISOString().slice(0, 10), vehicleNo: 'MP-04-GC-1122', transporterName: 'Shreshth Transport', lrNo: '', lines: [] },
   });
-  const invForm = useForm({
-    defaultValues: { invoiceDate: new Date().toISOString().slice(0, 10), customerId: '', challanId: '', skuId: '', packs: '50', unitRate: '46.00', taxRateId: '' },
+  const dispatchLines = useFieldArray({ control: dispatchForm.control, name: 'lines' });
+
+  const invForm = useForm<{ invoiceDate: string; customerId: string; challanId: string; lines: LineFormValue[] }>({
+    defaultValues: { invoiceDate: new Date().toISOString().slice(0, 10), customerId: '', challanId: '', lines: [{ skuId: '', packs: '50', unitRate: '46.00', discountPct: '0.000', taxRateId: '' }] },
   });
+  const invLines = useFieldArray({ control: invForm.control, name: 'lines' });
+
   const cnForm = useForm({
     defaultValues: { noteDate: new Date().toISOString().slice(0, 10), customerId: '', salesInvoiceId: '', skuId: '', warehouseId: '', conditionStatus: 'GOOD', packs: '5', unitRate: '46.00', reason: 'Damaged seal returned' },
   });
@@ -69,13 +93,22 @@ export function SalesPage() {
     qc.invalidateQueries({ queryKey: ['fg-summary'] });
   };
 
+  const mapLinesPayload = (lines: LineFormValue[]) =>
+    lines.map((l) => ({
+      skuId: l.skuId,
+      packs: Number(l.packs),
+      unitRate: l.unitRate,
+      discountPct: l.discountPct || '0.000',
+      taxRateId: l.taxRateId || null,
+    }));
+
   const quoteMut = useMutation({
-    mutationFn: (v: any) => apiFetch('/sales/quotations', {
+    mutationFn: (v: { quoteDate: string; customerId: string; lines: LineFormValue[] }) => apiFetch('/sales/quotations', {
       method: 'POST',
       body: JSON.stringify({
         quoteDate: v.quoteDate,
         customerId: v.customerId,
-        lines: [{ skuId: v.skuId, packs: Number(v.packs), unitRate: v.unitRate, discountPct: v.discountPct, taxRateId: v.taxRateId || null }],
+        lines: mapLinesPayload(v.lines),
       }),
     }),
     onSuccess: () => { invalidateSales(); setQuoteOpen(false); },
@@ -83,14 +116,14 @@ export function SalesPage() {
   });
 
   const orderMut = useMutation({
-    mutationFn: (v: any) => apiFetch('/sales/orders', {
+    mutationFn: (v: { orderDate: string; customerId: string; warehouseId: string; remarks: string; lines: LineFormValue[] }) => apiFetch('/sales/orders', {
       method: 'POST',
       body: JSON.stringify({
         orderDate: v.orderDate,
         customerId: v.customerId,
         warehouseId: v.warehouseId,
         remarks: v.remarks || null,
-        lines: [{ skuId: v.skuId, packs: Number(v.packs), unitRate: v.unitRate, discountPct: v.discountPct, taxRateId: v.taxRateId || null }],
+        lines: mapLinesPayload(v.lines),
       }),
     }),
     onSuccess: () => { invalidateSales(); setOrderOpen(false); },
@@ -104,34 +137,33 @@ export function SalesPage() {
   });
 
   const dispatchMut = useMutation({
-    mutationFn: (v: any) => {
-      const line = dispatchOrder!.lines[0];
-      return apiFetch('/sales/challans', {
-        method: 'POST',
-        body: JSON.stringify({
-          dispatchDate: v.dispatchDate,
-          customerId: dispatchOrder!.customerId,
-          salesOrderId: dispatchOrder!.id,
-          warehouseId: dispatchOrder!.warehouseId,
-          vehicleNo: v.vehicleNo,
-          transporterName: v.transporterName,
-          lrNo: v.lrNo || null,
-          lines: [{ salesOrderLineId: line.id, skuId: line.skuId, packs: Number(v.packs) }],
-        }),
-      });
-    },
+    mutationFn: (v: { dispatchDate: string; vehicleNo: string; transporterName: string; lrNo: string; lines: DispatchLineFormValue[] }) => apiFetch('/sales/challans', {
+      method: 'POST',
+      body: JSON.stringify({
+        dispatchDate: v.dispatchDate,
+        customerId: dispatchOrder!.customerId,
+        salesOrderId: dispatchOrder!.id,
+        warehouseId: dispatchOrder!.warehouseId,
+        vehicleNo: v.vehicleNo,
+        transporterName: v.transporterName,
+        lrNo: v.lrNo || null,
+        lines: v.lines
+          .filter((l) => Number(l.packs) > 0)
+          .map((l) => ({ salesOrderLineId: l.salesOrderLineId, skuId: l.skuId, packs: Number(l.packs) })),
+      }),
+    }),
     onSuccess: () => { invalidateSales(); setDispatchOrder(null); },
     onError: (e) => setErrMsg(e instanceof ApiError ? e.message : 'Dispatch failed'),
   });
 
   const invMut = useMutation({
-    mutationFn: (v: any) => apiFetch('/sales/invoices', {
+    mutationFn: (v: { invoiceDate: string; customerId: string; challanId: string; lines: LineFormValue[] }) => apiFetch('/sales/invoices', {
       method: 'POST',
       body: JSON.stringify({
         invoiceDate: v.invoiceDate,
         customerId: v.customerId,
         challanId: v.challanId || null,
-        lines: v.challanId ? [] : [{ skuId: v.skuId, packs: Number(v.packs), unitRate: v.unitRate, discountPct: '0.000', taxRateId: v.taxRateId || null }],
+        lines: v.challanId ? [] : mapLinesPayload(v.lines),
       }),
     }),
     onSuccess: () => { invalidateSales(); setInvOpen(false); },
@@ -154,9 +186,19 @@ export function SalesPage() {
   });
 
   const customers = customersQuery.data?.content ?? [];
-  const fgSkus = (skusQuery.data?.content ?? []).filter((s) => s.itemType === 'FINISHED_GOOD' || s.itemType === 'SEMI_FINISHED');
+  const sellableSkus = (skusQuery.data?.content ?? []).filter(
+    (s) => s.itemType === 'FINISHED_GOOD' || s.itemType === 'SEMI_FINISHED' || s.itemType === 'BYPRODUCT'
+  );
   const warehouses = whQuery.data?.content ?? [];
   const taxes = taxQuery.data?.content ?? [];
+
+  const defaultLine = (): LineFormValue => ({
+    skuId: sellableSkus[0]?.id ?? '',
+    packs: '50',
+    unitRate: sellableSkus[0]?.defaultSellingPrice ?? '46.00',
+    discountPct: '0.000',
+    taxRateId: taxes[1]?.id ?? taxes[0]?.id ?? '',
+  });
 
   const quoteCols: ColumnDef<QuotationDto>[] = [
     { key: 'no', header: 'Quote No', render: (r) => <span className="font-mono text-xs font-medium">{r.quoteNo}</span> },
@@ -171,6 +213,7 @@ export function SalesPage() {
     { key: 'date', header: 'Date', render: (r) => r.orderDate },
     { key: 'cust', header: 'Customer', render: (r) => r.customerName },
     { key: 'wh', header: 'Warehouse', render: (r) => r.warehouseCode },
+    { key: 'items', header: 'Items', render: (r) => r.lines.map((l) => `${l.skuCode} (${l.orderedPacks})`).join(', ') },
     { key: 'total', header: 'Total (₹)', align: 'right', render: (r) => <span className="font-mono font-medium">{r.totalAmount}</span> },
     { key: 'status', header: 'Status', render: (r) => <span className="rounded bg-[var(--surface-muted)] px-2 py-0.5 text-xs font-medium">{r.status}</span> },
     ...(canSell
@@ -189,8 +232,21 @@ export function SalesPage() {
                   onClick={() => {
                     setErrMsg(null);
                     setDispatchOrder(r);
-                    const rem = r.lines[0] ? r.lines[0].orderedPacks - r.lines[0].dispatchedPacks : 1;
-                    dispatchForm.reset({ dispatchDate: new Date().toISOString().slice(0, 10), vehicleNo: 'MP-04-GC-1122', transporterName: 'Shreshth Transport', lrNo: '', packs: String(rem) });
+                    dispatchForm.reset({
+                      dispatchDate: new Date().toISOString().slice(0, 10),
+                      vehicleNo: 'MP-04-GC-1122',
+                      transporterName: 'Shreshth Transport',
+                      lrNo: '',
+                      lines: r.lines
+                        .filter((l) => l.orderedPacks - l.dispatchedPacks > 0)
+                        .map((l) => ({
+                          salesOrderLineId: l.id,
+                          skuId: l.skuId,
+                          skuLabel: `${l.skuCode} — ${l.skuName}`,
+                          remainingPacks: l.orderedPacks - l.dispatchedPacks,
+                          packs: String(l.orderedPacks - l.dispatchedPacks),
+                        })),
+                    });
                   }}
                   className="inline-flex items-center gap-1 rounded bg-[var(--accent)] px-2 py-1 text-xs font-medium text-[var(--accent-fg)]"
                 >
@@ -244,27 +300,99 @@ export function SalesPage() {
     { key: 'total', header: 'Total (₹)', align: 'right', render: (r) => r.totalAmount },
   ];
 
+  const selectedChallanId = invForm.watch('challanId');
+
+  const renderLineRows = (
+    fields: { id: string }[],
+    register: any,
+    append: (val: LineFormValue) => void,
+    remove: (idx: number) => void
+  ) => (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-semibold uppercase text-[var(--text-muted)]">Line Items</span>
+        <button
+          type="button"
+          onClick={() => append(defaultLine())}
+          className="inline-flex items-center gap-1 rounded border border-[var(--border)] px-2 py-1 text-xs font-medium"
+        >
+          <Plus className="h-3 w-3" /> Add Item
+        </button>
+      </div>
+      {fields.map((field, idx) => (
+        <div key={field.id} className="grid grid-cols-1 gap-2 rounded-lg border border-[var(--border)] p-2 sm:grid-cols-12">
+          <div className="sm:col-span-4">
+            <FormField label="SKU" required>
+              {(id) => (
+                <SelectInput id={id} {...register(`lines.${idx}.skuId`)}>
+                  {sellableSkus.map((s) => <option key={s.id} value={s.id}>{s.code} — {s.name}</option>)}
+                </SelectInput>
+              )}
+            </FormField>
+          </div>
+          <div className="sm:col-span-2">
+            <FormField label="Packs" required>
+              {(id) => <TextInput id={id} type="number" min="1" {...register(`lines.${idx}.packs`)} />}
+            </FormField>
+          </div>
+          <div className="sm:col-span-2">
+            <FormField label="Rate (₹)" required>
+              {(id) => <TextInput id={id} {...register(`lines.${idx}.unitRate`)} />}
+            </FormField>
+          </div>
+          <div className="sm:col-span-3">
+            <FormField label="GST Rate">
+              {(id) => (
+                <SelectInput id={id} {...register(`lines.${idx}.taxRateId`)}>
+                  {taxes.map((t) => <option key={t.id} value={t.id}>{t.code} ({t.igstPercent}%)</option>)}
+                </SelectInput>
+              )}
+            </FormField>
+          </div>
+          <div className="flex items-end justify-end sm:col-span-1">
+            {fields.length > 1 && (
+              <button
+                type="button"
+                onClick={() => remove(idx)}
+                aria-label="Remove item"
+                className="rounded p-1.5 text-[var(--danger)] hover:bg-[var(--danger)]/10"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-lg font-semibold">Sales, FEFO Dispatch &amp; GST Tax Invoicing</h1>
           <p className="text-xs text-[var(--text-muted)]">
-            Quotations, credit-controlled Sales Orders, FEFO dispatch from released FG lots, CGST/SGST/IGST Tax Invoices (PDF), and Credit Notes.
+            Multi-item Quotations, credit-controlled Sales Orders, FEFO dispatch from released FG &amp; Bran lots, CGST/SGST/IGST Tax Invoices (PDF), and Credit Notes.
           </p>
         </div>
         {canSell && (
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => {
               setErrMsg(null);
-              quoteForm.reset({ quoteDate: new Date().toISOString().slice(0, 10), customerId: customers[0]?.id ?? '', skuId: fgSkus[0]?.id ?? '', packs: '100', unitRate: fgSkus[0]?.defaultSellingPrice ?? '46.00', discountPct: '0.000', taxRateId: taxes[1]?.id ?? taxes[0]?.id ?? '' });
+              quoteForm.reset({ quoteDate: new Date().toISOString().slice(0, 10), customerId: customers[0]?.id ?? '', lines: [defaultLine()] });
               setQuoteOpen(true);
             }} className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-medium">
               <Plus className="h-3.5 w-3.5" /> Quote
             </button>
             <button type="button" onClick={() => {
               setErrMsg(null);
-              orderForm.reset({ orderDate: new Date().toISOString().slice(0, 10), customerId: customers[0]?.id ?? '', warehouseId: warehouses.find((w) => w.warehouseType === 'FINISHED_GOODS')?.id ?? warehouses[0]?.id ?? '', skuId: fgSkus[0]?.id ?? '', packs: '50', unitRate: fgSkus[0]?.defaultSellingPrice ?? '46.00', discountPct: '0.000', taxRateId: taxes[1]?.id ?? taxes[0]?.id ?? '', remarks: '' });
+              orderForm.reset({
+                orderDate: new Date().toISOString().slice(0, 10),
+                customerId: customers[0]?.id ?? '',
+                warehouseId: warehouses.find((w) => w.warehouseType === 'FINISHED_GOODS')?.id ?? warehouses[0]?.id ?? '',
+                remarks: '',
+                lines: [defaultLine()],
+              });
               setOrderOpen(true);
             }} className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[var(--accent-fg)]">
               <Plus className="h-3.5 w-3.5" /> Sales Order
@@ -272,14 +400,19 @@ export function SalesPage() {
             <button type="button" onClick={() => {
               setErrMsg(null);
               const openChallan = (challansQuery.data?.content ?? []).find((c) => c.status === 'DISPATCHED');
-              invForm.reset({ invoiceDate: new Date().toISOString().slice(0, 10), customerId: openChallan?.customerId ?? customers[0]?.id ?? '', challanId: openChallan?.id ?? '', skuId: fgSkus[0]?.id ?? '', packs: '50', unitRate: fgSkus[0]?.defaultSellingPrice ?? '46.00', taxRateId: taxes[1]?.id ?? taxes[0]?.id ?? '' });
+              invForm.reset({
+                invoiceDate: new Date().toISOString().slice(0, 10),
+                customerId: openChallan?.customerId ?? customers[0]?.id ?? '',
+                challanId: openChallan?.id ?? '',
+                lines: [defaultLine()],
+              });
               setInvOpen(true);
             }} className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-medium">
               <Plus className="h-3.5 w-3.5" /> GST Invoice
             </button>
             <button type="button" onClick={() => {
               setErrMsg(null);
-              cnForm.reset({ noteDate: new Date().toISOString().slice(0, 10), customerId: customers[0]?.id ?? '', salesInvoiceId: invoicesQuery.data?.content[0]?.id ?? '', skuId: fgSkus[0]?.id ?? '', warehouseId: warehouses.find((w) => w.warehouseType === 'FINISHED_GOODS')?.id ?? warehouses[0]?.id ?? '', conditionStatus: 'GOOD', packs: '5', unitRate: fgSkus[0]?.defaultSellingPrice ?? '46.00', reason: 'Return' });
+              cnForm.reset({ noteDate: new Date().toISOString().slice(0, 10), customerId: customers[0]?.id ?? '', salesInvoiceId: invoicesQuery.data?.content[0]?.id ?? '', skuId: sellableSkus[0]?.id ?? '', warehouseId: warehouses.find((w) => w.warehouseType === 'FINISHED_GOODS')?.id ?? warehouses[0]?.id ?? '', conditionStatus: 'GOOD', packs: '5', unitRate: sellableSkus[0]?.defaultSellingPrice ?? '46.00', reason: 'Return' });
               setCnOpen(true);
             }} className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-medium">
               <Plus className="h-3.5 w-3.5" /> Credit Note
@@ -310,63 +443,64 @@ export function SalesPage() {
       {tab === 'invoices' && <DataTable caption="GST sales invoices" columns={invCols} rows={invoicesQuery.data?.content ?? []} rowKey={(r) => r.id} isLoading={invoicesQuery.isLoading} />}
       {tab === 'returns' && <DataTable caption="Sales credit notes" columns={cnCols} rows={cnQuery.data?.content ?? []} rowKey={(r) => r.id} isLoading={cnQuery.isLoading} />}
 
-      <ModalDialog open={quoteOpen} onClose={() => setQuoteOpen(false)} title="Create Quotation">
+      <ModalDialog open={quoteOpen} onClose={() => setQuoteOpen(false)} title="Create Consolidated Quotation">
         <form onSubmit={quoteForm.handleSubmit((v) => quoteMut.mutate(v))} className="space-y-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <FormField label="Date" required>{(id) => <TextInput id={id} type="date" {...quoteForm.register('quoteDate')} />}</FormField>
             <FormField label="Customer" required>{(id) => <SelectInput id={id} {...quoteForm.register('customerId')}>{customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</SelectInput>}</FormField>
-            <FormField label="SKU" required>{(id) => <SelectInput id={id} {...quoteForm.register('skuId')}>{fgSkus.map((s) => <option key={s.id} value={s.id}>{s.code} — {s.name}</option>)}</SelectInput>}</FormField>
-            <FormField label="Packs" required>{(id) => <TextInput id={id} type="number" {...quoteForm.register('packs')} />}</FormField>
-            <FormField label="Rate / Pack (₹)" required>{(id) => <TextInput id={id} {...quoteForm.register('unitRate')} />}</FormField>
-            <FormField label="Tax Rate">{(id) => <SelectInput id={id} {...quoteForm.register('taxRateId')}>{taxes.map((t) => <option key={t.id} value={t.id}>{t.code} ({t.igstPercent}%)</option>)}</SelectInput>}</FormField>
           </div>
+          {renderLineRows(quoteLines.fields, quoteForm.register, quoteLines.append, quoteLines.remove)}
           <div className="flex justify-end gap-2"><button type="button" onClick={() => setQuoteOpen(false)} className="rounded border border-[var(--border)] px-3 py-1.5 text-sm">Cancel</button><button type="submit" className="rounded bg-[var(--accent)] px-4 py-1.5 text-sm text-[var(--accent-fg)]">Save Quote</button></div>
         </form>
       </ModalDialog>
 
-      <ModalDialog open={orderOpen} onClose={() => setOrderOpen(false)} title="New Sales Order">
+      <ModalDialog open={orderOpen} onClose={() => setOrderOpen(false)} title="New Multi-Item Sales Order">
         <form onSubmit={orderForm.handleSubmit((v) => orderMut.mutate(v))} className="space-y-3">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <FormField label="Order Date" required>{(id) => <TextInput id={id} type="date" {...orderForm.register('orderDate')} />}</FormField>
             <FormField label="Customer" required>{(id) => <SelectInput id={id} {...orderForm.register('customerId')}>{customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</SelectInput>}</FormField>
             <FormField label="Dispatch Warehouse" required>{(id) => <SelectInput id={id} {...orderForm.register('warehouseId')}>{warehouses.map((w) => <option key={w.id} value={w.id}>{w.code} — {w.name}</option>)}</SelectInput>}</FormField>
-            <FormField label="SKU" required>{(id) => <SelectInput id={id} {...orderForm.register('skuId')}>{fgSkus.map((s) => <option key={s.id} value={s.id}>{s.code} — {s.name}</option>)}</SelectInput>}</FormField>
-            <FormField label="Packs" required>{(id) => <TextInput id={id} type="number" {...orderForm.register('packs')} />}</FormField>
-            <FormField label="Rate / Pack (₹)" required>{(id) => <TextInput id={id} {...orderForm.register('unitRate')} />}</FormField>
-            <FormField label="Discount %">{(id) => <TextInput id={id} {...orderForm.register('discountPct')} />}</FormField>
-            <FormField label="GST Rate">{(id) => <SelectInput id={id} {...orderForm.register('taxRateId')}>{taxes.map((t) => <option key={t.id} value={t.id}>{t.code} ({t.igstPercent}%)</option>)}</SelectInput>}</FormField>
           </div>
+          {renderLineRows(orderLines.fields, orderForm.register, orderLines.append, orderLines.remove)}
           <div className="flex justify-end gap-2"><button type="button" onClick={() => setOrderOpen(false)} className="rounded border border-[var(--border)] px-3 py-1.5 text-sm">Cancel</button><button type="submit" className="rounded bg-[var(--accent)] px-4 py-1.5 text-sm text-[var(--accent-fg)]">Create Order</button></div>
         </form>
       </ModalDialog>
 
       <ModalDialog open={Boolean(dispatchOrder)} onClose={() => setDispatchOrder(null)} title={`Dispatch FEFO — ${dispatchOrder?.orderNo ?? ''}`}>
         <form onSubmit={dispatchForm.handleSubmit((v) => dispatchMut.mutate(v))} className="space-y-3">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <FormField label="Dispatch Date" required>{(id) => <TextInput id={id} type="date" {...dispatchForm.register('dispatchDate')} />}</FormField>
-            <FormField label="Packs to Dispatch" required>{(id) => <TextInput id={id} type="number" {...dispatchForm.register('packs')} />}</FormField>
             <FormField label="Vehicle No">{(id) => <TextInput id={id} {...dispatchForm.register('vehicleNo')} />}</FormField>
             <FormField label="Transporter">{(id) => <TextInput id={id} {...dispatchForm.register('transporterName')} />}</FormField>
+          </div>
+          <div className="space-y-2">
+            <span className="text-xs font-semibold uppercase text-[var(--text-muted)]">Items to Dispatch</span>
+            {dispatchLines.fields.map((field, idx) => (
+              <div key={field.id} className="grid grid-cols-1 gap-2 rounded-lg border border-[var(--border)] p-2 sm:grid-cols-3">
+                <div className="flex items-center text-sm font-medium sm:col-span-2">{field.skuLabel} (Remaining: {field.remainingPacks})</div>
+                <FormField label="Packs to Dispatch" required>
+                  {(id) => <TextInput id={id} type="number" min="0" max={field.remainingPacks} {...dispatchForm.register(`lines.${idx}.packs`)} />}
+                </FormField>
+              </div>
+            ))}
           </div>
           <div className="flex justify-end gap-2"><button type="button" onClick={() => setDispatchOrder(null)} className="rounded border border-[var(--border)] px-3 py-1.5 text-sm">Cancel</button><button type="submit" className="rounded bg-[var(--accent)] px-4 py-1.5 text-sm text-[var(--accent-fg)]">Dispatch Challan</button></div>
         </form>
       </ModalDialog>
 
-      <ModalDialog open={invOpen} onClose={() => setInvOpen(false)} title="Post GST Tax Invoice">
+      <ModalDialog open={invOpen} onClose={() => setInvOpen(false)} title="Post Consolidated GST Tax Invoice">
         <form onSubmit={invForm.handleSubmit((v) => invMut.mutate(v))} className="space-y-3">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <FormField label="Invoice Date" required>{(id) => <TextInput id={id} type="date" {...invForm.register('invoiceDate')} />}</FormField>
             <FormField label="Customer" required>{(id) => <SelectInput id={id} {...invForm.register('customerId')}>{customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</SelectInput>}</FormField>
             <FormField label="From Delivery Challan (optional)">{(id) => (
               <SelectInput id={id} {...invForm.register('challanId')}>
-                <option value="">Direct Invoice (Enter SKU)</option>
+                <option value="">Direct Multi-Item Invoice</option>
                 {(challansQuery.data?.content ?? []).filter((c) => c.status === 'DISPATCHED').map((c) => <option key={c.id} value={c.id}>{c.challanNo} — {c.customerName}</option>)}
               </SelectInput>
             )}</FormField>
-            <FormField label="SKU (if direct)">{(id) => <SelectInput id={id} {...invForm.register('skuId')}>{fgSkus.map((s) => <option key={s.id} value={s.id}>{s.code}</option>)}</SelectInput>}</FormField>
-            <FormField label="Packs (if direct)">{(id) => <TextInput id={id} type="number" {...invForm.register('packs')} />}</FormField>
-            <FormField label="Rate / Pack (₹)">{(id) => <TextInput id={id} {...invForm.register('unitRate')} />}</FormField>
           </div>
+          {!selectedChallanId && renderLineRows(invLines.fields, invForm.register, invLines.append, invLines.remove)}
           <div className="flex justify-end gap-2"><button type="button" onClick={() => setInvOpen(false)} className="rounded border border-[var(--border)] px-3 py-1.5 text-sm">Cancel</button><button type="submit" className="rounded bg-[var(--accent)] px-4 py-1.5 text-sm text-[var(--accent-fg)]">Post Invoice</button></div>
         </form>
       </ModalDialog>
@@ -376,7 +510,7 @@ export function SalesPage() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <FormField label="Date" required>{(id) => <TextInput id={id} type="date" {...cnForm.register('noteDate')} />}</FormField>
             <FormField label="Customer" required>{(id) => <SelectInput id={id} {...cnForm.register('customerId')}>{customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</SelectInput>}</FormField>
-            <FormField label="SKU" required>{(id) => <SelectInput id={id} {...cnForm.register('skuId')}>{fgSkus.map((s) => <option key={s.id} value={s.id}>{s.code}</option>)}</SelectInput>}</FormField>
+            <FormField label="SKU" required>{(id) => <SelectInput id={id} {...cnForm.register('skuId')}>{sellableSkus.map((s) => <option key={s.id} value={s.id}>{s.code}</option>)}</SelectInput>}</FormField>
             <FormField label="Return Warehouse" required>{(id) => <SelectInput id={id} {...cnForm.register('warehouseId')}>{warehouses.map((w) => <option key={w.id} value={w.id}>{w.code}</option>)}</SelectInput>}</FormField>
             <FormField label="Condition" required>{(id) => <SelectInput id={id} {...cnForm.register('conditionStatus')}><option value="GOOD">GOOD (Restore Sellable FG)</option><option value="DAMAGED">DAMAGED (Quarantine / Block)</option></SelectInput>}</FormField>
             <FormField label="Packs Returned" required>{(id) => <TextInput id={id} type="number" {...cnForm.register('packs')} />}</FormField>
