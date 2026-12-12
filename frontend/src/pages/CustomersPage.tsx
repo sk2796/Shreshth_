@@ -17,7 +17,7 @@ const customerSchema = z.object({
   tradeName: z.string().max(180).optional(),
   gstin: z.string().regex(/^$|^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, 'Invalid GSTIN format').optional(),
   stateCode: z.string().regex(/^$|^[0-9]{2}$/, '2-digit state code').optional(),
-  phone: z.string().max(20).optional(),
+  phone: z.string().regex(/^$|^[0-9]{10}$/, 'Mobile number must be exactly 10 digits').optional(),
   email: z.string().email('Invalid email').or(z.literal('')).optional(),
   billingAddress: z.string().max(400).optional(),
   creditLimit: z.string().regex(/^\d+(\.\d{1,2})?$/, 'Use up to 2 decimals'),

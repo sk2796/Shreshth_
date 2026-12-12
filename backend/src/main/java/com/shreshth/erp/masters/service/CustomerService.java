@@ -59,6 +59,10 @@ public class CustomerService {
         if (repository.existsByTenantIdAndCodeIgnoreCase(tenantId, code)) {
             throw new DomainException.DuplicateResourceException("Customer code already exists: " + code);
         }
+        String phone = request.phone() == null ? "" : request.phone().trim();
+        if (!phone.isEmpty() && repository.existsByTenantIdAndPhone(tenantId, phone)) {
+            throw new DomainException.DuplicateResourceException("Customer phone number already exists: " + phone);
+        }
         Customer entity = new Customer();
         mapper.updateEntity(request, entity);
         entity.setCode(code);
@@ -76,6 +80,10 @@ public class CustomerService {
         if (!entity.getCode().equalsIgnoreCase(code)
                 && repository.existsByTenantIdAndCodeIgnoreCase(entity.getTenantId(), code)) {
             throw new DomainException.DuplicateResourceException("Customer code already exists: " + code);
+        }
+        String phone = request.phone() == null ? "" : request.phone().trim();
+        if (!phone.isEmpty() && repository.existsByTenantIdAndPhoneAndIdNot(entity.getTenantId(), phone, id)) {
+            throw new DomainException.DuplicateResourceException("Customer phone number already exists: " + phone);
         }
         mapper.updateEntity(request, entity);
         entity.setCode(code);

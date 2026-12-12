@@ -9,5 +9,7 @@ import java.util.UUID;
 
 public interface FarmerRepository extends JpaRepository<Farmer, UUID>, JpaSpecificationExecutor<Farmer> {
     boolean existsByTenantIdAndCodeIgnoreCase(UUID tenantId, String code);
+    boolean existsByTenantIdAndPhone(UUID tenantId, String phone);
+    boolean existsByTenantIdAndPhoneAndIdNot(UUID tenantId, String phone, UUID id);
     Optional<Farmer> findByTenantIdAndCodeIgnoreCase(UUID tenantId, String code);
 }

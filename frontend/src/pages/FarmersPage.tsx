@@ -14,7 +14,7 @@ import { FormField, TextInput } from '../components/FormControls';
 const farmerSchema = z.object({
   code: z.string().min(1, 'Code is required').max(30),
   name: z.string().min(1, 'Name is required').max(160),
-  phone: z.string().min(6, 'Phone is required').max(20),
+  phone: z.string().regex(/^[0-9]{10}$/, 'Mobile number must be exactly 10 digits'),
   village: z.string().max(120).optional(),
   district: z.string().max(120).optional(),
   state: z.string().max(80).optional(),

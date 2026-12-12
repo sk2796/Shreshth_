@@ -99,7 +99,7 @@ public final class MasterDtos {
     public record FarmerRequest(
             @NotBlank @Size(max = 30) String code,
             @NotBlank @Size(max = 160) String name,
-            @NotBlank @Size(max = 20) String phone,
+            @NotBlank @Pattern(regexp = "^[0-9]{10}$", message = "Phone must be exactly 10 digits") String phone,
             @Size(max = 120) String village,
             @Size(max = 120) String district,
             @Size(max = 80) String state,
@@ -144,7 +144,7 @@ public final class MasterDtos {
             String gstin,
             @Pattern(regexp = "^$|^[0-9]{2}$", message = "State code must be 2 digits")
             String stateCode,
-            @Size(max = 20) String phone,
+            @Pattern(regexp = "^$|^[0-9]{10}$", message = "Phone must be exactly 10 digits") String phone,
             @Email @Size(max = 160) String email,
             @Size(max = 400) String billingAddress,
             @Size(max = 400) String shippingAddress,

@@ -18,7 +18,7 @@ public final class CrmDtos {
     public record CreateLeadRequest(
             @NotBlank @Size(max = 180) String companyName,
             @NotBlank @Size(max = 140) String contactPerson,
-            @NotBlank @Size(max = 20) String phone,
+            @NotBlank @Pattern(regexp = "^[0-9]{10}$", message = "Phone must be exactly 10 digits") String phone,
             @Email @Size(max = 160) String email,
             @Size(max = 100) String city,
             @Size(max = 100) String territory,

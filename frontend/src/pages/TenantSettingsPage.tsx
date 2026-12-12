@@ -14,7 +14,7 @@ const schema = z.object({
   gstin: z.string().regex(/^$|^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, 'Invalid GSTIN').optional(),
   stateCode: z.string().regex(/^$|^[0-9]{2}$/, '2 digits').optional(),
   address: z.string().max(500).optional(),
-  phone: z.string().max(20).optional(),
+  phone: z.string().regex(/^$|^[0-9]{10}$/, 'Mobile number must be exactly 10 digits').optional(),
   email: z.string().email().or(z.literal('')).optional(),
   expectedYieldMin: z.string().regex(/^\d+(\.\d{1,3})?$/, 'Up to 3 decimals'),
   expectedYieldMax: z.string().regex(/^\d+(\.\d{1,3})?$/, 'Up to 3 decimals'),

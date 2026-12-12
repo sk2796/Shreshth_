@@ -59,6 +59,9 @@ public class FarmerService {
         if (repository.existsByTenantIdAndCodeIgnoreCase(tenantId, code)) {
             throw new DomainException.DuplicateResourceException("Farmer code already exists: " + code);
         }
+        if (repository.existsByTenantIdAndPhone(tenantId, request.phone().trim())) {
+            throw new DomainException.DuplicateResourceException("Farmer phone number already exists: " + request.phone().trim());
+        }
         Farmer entity = new Farmer();
         mapper.updateEntity(request, entity);
         entity.setCode(code);
@@ -76,6 +79,9 @@ public class FarmerService {
         if (!entity.getCode().equalsIgnoreCase(code)
                 && repository.existsByTenantIdAndCodeIgnoreCase(entity.getTenantId(), code)) {
             throw new DomainException.DuplicateResourceException("Farmer code already exists: " + code);
+        }
+        if (repository.existsByTenantIdAndPhoneAndIdNot(entity.getTenantId(), request.phone().trim(), id)) {
+            throw new DomainException.DuplicateResourceException("Farmer phone number already exists: " + request.phone().trim());
         }
         mapper.updateEntity(request, entity);
         entity.setCode(code);
