@@ -1,0 +1,50 @@
+name: Build Windows Desktop Installer (.exe)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-windows-exe:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Set up Java 25 LTS
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+          cache: 'maven'
+
+      - name: Install WiX Toolset for jpackage
+        run: choco install wixtoolset -y
+
+      - name: Download Portable PostgreSQL 17 Windows x64 Binaries
+        shell: pwsh
+        run: |
+          $pgZip = "postgresql-17.2-1-windows-x64-binaries.zip"
+          Invoke-WebRequest -Uri "https://get.enterprisedb.com/postgresql/$pgZip" -OutFile $pgZip
+          Expand-Archive -Path $pgZip -DestinationPath "." -Force
+          Remove-Item $pgZip
+
+      - name: Build Windows Installer (.exe)
+        shell: pwsh
+        run: .\scripts\build-windows-installer.ps1 -Version "1.0.0" -PostgresBinDir ".\pgsql"
+
+      - name: Upload Windows .exe Installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: Shreshth-Agro-ERP-Windows-Installer
+          path: dist/installer/*.exe
+          if-no-files-found: error
