@@ -16,7 +16,7 @@ const schema = z.object({
   name: z.string().min(1).max(140),
   warehouseType: z.enum(['RAW_GRAIN', 'PACKAGING_STORE', 'BULK_FLOUR', 'FINISHED_GOODS', 'BYPRODUCT', 'VIRTUAL_JOB_WORKER']),
   address: z.string().max(300).optional(),
-  capacityKg: z.string().regex(/^$|^\d+(\.\d{1,3})?$/, 'Up to 3 decimals').optional(),
+  capacityKg: z.coerce.string().regex(/^$|^\d+(\.\d{1,3})?$/, 'Up to 3 decimals').optional(),
   active: z.boolean(),
 });
 

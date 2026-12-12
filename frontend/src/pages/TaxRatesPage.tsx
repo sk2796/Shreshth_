@@ -15,9 +15,9 @@ const schema = z.object({
   code: z.string().min(1).max(30),
   name: z.string().min(1).max(120),
   hsnCode: z.string().min(2).max(12),
-  cgstPercent: z.string().regex(/^\d+(\.\d{1,3})?$/, 'Up to 3 decimals'),
-  sgstPercent: z.string().regex(/^\d+(\.\d{1,3})?$/, 'Up to 3 decimals'),
-  igstPercent: z.string().regex(/^\d+(\.\d{1,3})?$/, 'Up to 3 decimals'),
+  cgstPercent: z.coerce.string().regex(/^\d+(\.\d{1,3})?$/, 'Up to 3 decimals'),
+  sgstPercent: z.coerce.string().regex(/^\d+(\.\d{1,3})?$/, 'Up to 3 decimals'),
+  igstPercent: z.coerce.string().regex(/^\d+(\.\d{1,3})?$/, 'Up to 3 decimals'),
   active: z.boolean(),
 });
 

@@ -14,7 +14,7 @@ import { FormField, TextInput, ToggleSwitch } from '../components/FormControls';
 const schema = z.object({
   code: z.string().min(1).max(20),
   name: z.string().min(1).max(80),
-  conversionToKg: z.string().regex(/^\d+(\.\d{1,3})?$/, 'Up to 3 decimals'),
+  conversionToKg: z.coerce.string().regex(/^\d+(\.\d{1,3})?$/, 'Up to 3 decimals'),
   active: z.boolean(),
 });
 

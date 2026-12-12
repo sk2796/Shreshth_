@@ -16,8 +16,8 @@ const schema = z.object({
   address: z.string().max(500).optional(),
   phone: z.string().regex(/^$|^[0-9]{10}$/, 'Mobile number must be exactly 10 digits').optional(),
   email: z.string().email().or(z.literal('')).optional(),
-  expectedYieldMin: z.string().regex(/^\d+(\.\d{1,3})?$/, 'Up to 3 decimals'),
-  expectedYieldMax: z.string().regex(/^\d+(\.\d{1,3})?$/, 'Up to 3 decimals'),
+  expectedYieldMin: z.coerce.string().regex(/^\d+(\.\d{1,3})?$/, 'Up to 3 decimals'),
+  expectedYieldMax: z.coerce.string().regex(/^\d+(\.\d{1,3})?$/, 'Up to 3 decimals'),
 });
 
 type FormValues = z.infer<typeof schema>;

@@ -22,7 +22,7 @@ const farmerSchema = z.object({
   bankAccountNo: z.string().max(34).optional(),
   ifscCode: z.string().max(15).optional(),
   upiId: z.string().max(100).optional(),
-  openingBalance: z.string().regex(/^-?\d+(\.\d{1,2})?$/, 'Use up to 2 decimals'),
+  openingBalance: z.coerce.string().regex(/^-?\d+(\.\d{1,2})?$/, 'Use up to 2 decimals'),
   active: z.boolean(),
 });
 

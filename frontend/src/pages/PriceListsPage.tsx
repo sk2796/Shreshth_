@@ -21,8 +21,8 @@ const schema = z.object({
   items: z.array(
     z.object({
       skuId: z.string().uuid('Select SKU'),
-      unitPrice: z.string().regex(/^\d+(\.\d{1,2})?$/, '2 decimals'),
-      minOrderQty: z.string().regex(/^\d+(\.\d{1,3})?$/, '3 decimals'),
+      unitPrice: z.coerce.string().regex(/^\d+(\.\d{1,2})?$/, '2 decimals'),
+      minOrderQty: z.coerce.string().regex(/^\d+(\.\d{1,3})?$/, '3 decimals'),
     })
   ),
 });
