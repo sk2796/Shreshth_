@@ -9,7 +9,7 @@ import { useAuth } from '../lib/auth';
 import type { PageResponse, UnitDto } from '../types/erp';
 import { DataTable, type ColumnDef } from '../components/DataTable';
 import { ModalDialog } from '../components/ModalDialog';
-import { FormField, TextInput } from '../components/FormControls';
+import { FormField, TextInput, ToggleSwitch } from '../components/FormControls';
 
 const schema = z.object({
   code: z.string().min(1).max(20),
@@ -82,7 +82,7 @@ export function UnitsPage() {
           <FormField label="Code" required error={errors.code?.message}>{(id, db) => <TextInput id={id} aria-describedby={db} {...register('code')} />}</FormField>
           <FormField label="Name" required error={errors.name?.message}>{(id, db) => <TextInput id={id} aria-describedby={db} {...register('name')} />}</FormField>
           <FormField label="Conversion to kg" required error={errors.conversionToKg?.message}>{(id, db) => <TextInput id={id} aria-describedby={db} {...register('conversionToKg')} />}</FormField>
-          <label className="flex items-center gap-2 text-xs font-medium"><input type="checkbox" {...register('active')} /> Active</label>
+          <ToggleSwitch label="Active" {...register('active')} />
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setModalOpen(false)} className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs">Cancel</button>
             <button type="submit" className="rounded-md bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[var(--accent-fg)]">Save</button>

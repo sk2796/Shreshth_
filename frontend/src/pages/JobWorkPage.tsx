@@ -7,7 +7,7 @@ import { useAuth } from '../lib/auth';
 import type { FarmerDto, JobWorkOrderDto, PageResponse, SkuDto, WarehouseDto } from '../types/erp';
 import { DataTable, type ColumnDef } from '../components/DataTable';
 import { ModalDialog } from '../components/ModalDialog';
-import { FormField, SelectInput, TextInput } from '../components/FormControls';
+import { FormField, SelectInput, TextInput, ToggleSwitch } from '../components/FormControls';
 
 export function JobWorkPage() {
   const { hasAnyRole } = useAuth();
@@ -153,7 +153,7 @@ export function JobWorkPage() {
             <FormField label="Rejected (kg)" required>{(id) => <TextInput id={id} {...recvForm.register('rejectedQty')} />}</FormField>
             <FormField label="QC Status" required>{(id) => <SelectInput id={id} {...recvForm.register('qualityStatus')}><option value="PASSED">PASSED</option><option value="HOLD">HOLD</option><option value="REJECTED">REJECTED</option></SelectInput>}</FormField>
           </div>
-          <label className="flex items-center gap-2 text-xs font-medium"><input type="checkbox" {...recvForm.register('reconcileFinal')} /> Reconcile remaining balance as process loss &amp; close</label>
+          <ToggleSwitch label="Reconcile remaining balance as process loss & close" {...recvForm.register('reconcileFinal')} />
           <div className="flex justify-end gap-2"><button type="button" onClick={() => setReceiveOrder(null)} className="rounded border border-[var(--border)] px-3 py-1.5 text-xs">Cancel</button><button type="submit" className="rounded bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[var(--accent-fg)]">Post Receipt</button></div>
         </form>
       </ModalDialog>

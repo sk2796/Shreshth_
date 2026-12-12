@@ -9,7 +9,7 @@ import { useAuth } from '../lib/auth';
 import type { BomDto, PageResponse, SkuDto } from '../types/erp';
 import { DataTable, type ColumnDef } from '../components/DataTable';
 import { ModalDialog } from '../components/ModalDialog';
-import { FormField, SelectInput, TextInput } from '../components/FormControls';
+import { FormField, SelectInput, TextInput, ToggleSwitch } from '../components/FormControls';
 
 const schema = z.object({
   code: z.string().min(1).max(40),
@@ -137,9 +137,9 @@ export function BomsPage() {
                 <div className="col-span-3">
                   <TextInput aria-label="Qty per batch" placeholder="Qty" {...register(`components.${idx}.qtyPerBatch`)} />
                 </div>
-                <label className="col-span-3 flex items-center gap-1 text-xs">
-                  <input type="checkbox" {...register(`components.${idx}.isPackaging`)} /> Packaging
-                </label>
+                <div className="col-span-3 flex items-center">
+                  <ToggleSwitch label="Packaging" {...register(`components.${idx}.isPackaging`)} />
+                </div>
                 <div className="col-span-1">
                   <button type="button" aria-label="Remove component" onClick={() => remove(idx)} className="inline-flex h-8 w-8 items-center justify-center rounded border border-[var(--border)] text-[var(--danger)]">
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />

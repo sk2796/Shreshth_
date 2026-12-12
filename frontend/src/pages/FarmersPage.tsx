@@ -9,7 +9,7 @@ import { useAuth } from '../lib/auth';
 import type { FarmerDto, PageResponse } from '../types/erp';
 import { DataTable, type ColumnDef } from '../components/DataTable';
 import { ModalDialog } from '../components/ModalDialog';
-import { FormField, TextInput } from '../components/FormControls';
+import { FormField, TextInput, ToggleSwitch } from '../components/FormControls';
 
 const farmerSchema = z.object({
   code: z.string().min(1, 'Code is required').max(30),
@@ -241,10 +241,7 @@ export function FarmersPage() {
               {(id, db) => <TextInput id={id} aria-describedby={db} {...register('upiId')} />}
             </FormField>
           </div>
-          <label className="flex items-center gap-2 text-xs font-medium">
-            <input type="checkbox" {...register('active')} />
-            Active supplier
-          </label>
+          <ToggleSwitch label="Active supplier" {...register('active')} />
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"

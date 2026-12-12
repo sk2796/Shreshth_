@@ -9,7 +9,7 @@ import { useAuth } from '../lib/auth';
 import type { PageResponse, ProductDto, SkuDto, TaxRateDto, UnitDto } from '../types/erp';
 import { DataTable, type ColumnDef } from '../components/DataTable';
 import { ModalDialog } from '../components/ModalDialog';
-import { FormField, SelectInput, TextInput } from '../components/FormControls';
+import { FormField, SelectInput, TextInput, ToggleSwitch } from '../components/FormControls';
 
 const productSchema = z.object({
   code: z.string().min(1).max(40),
@@ -267,7 +267,7 @@ export function ProductsPage() {
               )}
             </FormField>
           </div>
-          <label className="flex items-center gap-2 text-xs font-medium"><input type="checkbox" {...prodForm.register('active')} /> Active</label>
+          <ToggleSwitch label="Active" {...prodForm.register('active')} />
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setProdModal(false)} className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs">Cancel</button>
             <button type="submit" className="rounded-md bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[var(--accent-fg)]">Save Product</button>
@@ -300,9 +300,9 @@ export function ProductsPage() {
             <FormField label="Default Selling Price (₹)" required error={skuForm.formState.errors.defaultSellingPrice?.message}>{(id, db) => <TextInput id={id} aria-describedby={db} {...skuForm.register('defaultSellingPrice')} />}</FormField>
             <FormField label="Reorder Level Qty" required error={skuForm.formState.errors.reorderLevelQty?.message}>{(id, db) => <TextInput id={id} aria-describedby={db} {...skuForm.register('reorderLevelQty')} />}</FormField>
           </div>
-          <div className="flex flex-wrap gap-4">
-            <label className="flex items-center gap-2 text-xs font-medium"><input type="checkbox" {...skuForm.register('active')} /> Active</label>
-            <label className="flex items-center gap-2 text-xs font-medium"><input type="checkbox" {...skuForm.register('sellable')} /> Sellable to Customers</label>
+          <div className="flex flex-wrap gap-6">
+            <ToggleSwitch label="Active" {...skuForm.register('active')} />
+            <ToggleSwitch label="Sellable to Customers" {...skuForm.register('sellable')} />
           </div>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setSkuModal(false)} className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs">Cancel</button>

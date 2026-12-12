@@ -13,7 +13,7 @@ import type {
 } from '../types/erp';
 import { DataTable, type ColumnDef } from '../components/DataTable';
 import { ModalDialog } from '../components/ModalDialog';
-import { FormField, SelectInput, TextInput } from '../components/FormControls';
+import { FormField, SelectInput, TextInput, ToggleSwitch } from '../components/FormControls';
 
 export function ReceivablesPage() {
   const { hasAnyRole } = useAuth();
@@ -149,10 +149,7 @@ export function ReceivablesPage() {
             <FormField label="UTR / Reference No">{(id) => <TextInput id={id} {...recForm.register('referenceNo')} />}</FormField>
             <FormField label="Remarks">{(id) => <TextInput id={id} {...recForm.register('remarks')} />}</FormField>
           </div>
-          <label className="flex items-center gap-2 text-xs">
-            <input type="checkbox" {...recForm.register('autoAllocateFifo')} />
-            Auto-allocate FIFO to oldest unpaid GST invoices
-          </label>
+          <ToggleSwitch label="Auto-allocate FIFO to oldest unpaid GST invoices" {...recForm.register('autoAllocateFifo')} />
           <div className="flex justify-end gap-2"><button type="button" onClick={() => setRecOpen(false)} className="rounded border border-[var(--border)] px-3 py-1.5 text-sm">Cancel</button><button type="submit" disabled={recMut.isPending} className="rounded bg-[var(--accent)] px-4 py-1.5 text-sm text-[var(--accent-fg)]">Post Receipt</button></div>
         </form>
       </ModalDialog>

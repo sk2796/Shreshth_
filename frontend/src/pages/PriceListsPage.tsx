@@ -9,7 +9,7 @@ import { useAuth } from '../lib/auth';
 import type { PageResponse, PriceListDto, SkuDto } from '../types/erp';
 import { DataTable, type ColumnDef } from '../components/DataTable';
 import { ModalDialog } from '../components/ModalDialog';
-import { FormField, SelectInput, TextInput } from '../components/FormControls';
+import { FormField, SelectInput, TextInput, ToggleSwitch } from '../components/FormControls';
 
 const schema = z.object({
   code: z.string().min(1).max(40),
@@ -119,8 +119,8 @@ export function PriceListsPage() {
             <FormField label="Effective To" error={errors.effectiveTo?.message}>{(id, db) => <TextInput id={id} type="date" aria-describedby={db} {...register('effectiveTo')} />}</FormField>
           </div>
           <div className="flex gap-4 text-xs font-medium">
-            <label className="flex items-center gap-2"><input type="checkbox" {...register('isDefault')} /> Default price list</label>
-            <label className="flex items-center gap-2"><input type="checkbox" {...register('active')} /> Active</label>
+            <ToggleSwitch label="Default price list" {...register('isDefault')} />
+            <ToggleSwitch label="Active" {...register('active')} />
           </div>
 
           <div className="space-y-2 border-t border-[var(--border)] pt-3">

@@ -52,3 +52,20 @@ export function SelectInput(props: SelectHTMLAttributes<HTMLSelectElement>) {
     />
   );
 }
+
+export function ToggleSwitch({
+  label,
+  className,
+  ...props
+}: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
+  return (
+    <label className={`inline-flex cursor-pointer items-center gap-2.5 select-none ${className ?? ''}`}>
+      <span className="relative inline-flex h-5 w-9 shrink-0 items-center">
+        <input type="checkbox" role="switch" className="peer sr-only" {...props} />
+        <span className="h-5 w-9 rounded-full bg-slate-300 transition-colors peer-checked:bg-[var(--accent)] peer-focus-visible:ring-2 peer-focus-visible:ring-amber-600/50 dark:bg-slate-700" />
+        <span className="pointer-events-none absolute left-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-4" />
+      </span>
+      <span className="text-xs font-medium text-[var(--text)]">{label}</span>
+    </label>
+  );
+}

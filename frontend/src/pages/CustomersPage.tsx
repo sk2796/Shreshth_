@@ -9,7 +9,7 @@ import { useAuth } from '../lib/auth';
 import type { CustomerDto, PageResponse } from '../types/erp';
 import { DataTable, type ColumnDef } from '../components/DataTable';
 import { ModalDialog } from '../components/ModalDialog';
-import { FormField, TextInput } from '../components/FormControls';
+import { FormField, TextInput, ToggleSwitch } from '../components/FormControls';
 
 const customerSchema = z.object({
   code: z.string().min(1).max(30),
@@ -148,7 +148,7 @@ export function CustomersPage() {
             <FormField label="Payment Terms (Days)" required error={errors.paymentTermsDays?.message}>{(id, db) => <TextInput id={id} type="number" aria-describedby={db} {...register('paymentTermsDays')} />}</FormField>
             <FormField label="Opening Balance (₹)" required error={errors.openingBalance?.message}>{(id, db) => <TextInput id={id} aria-describedby={db} {...register('openingBalance')} />}</FormField>
           </div>
-          <label className="flex items-center gap-2 text-xs font-medium"><input type="checkbox" {...register('active')} /> Active customer</label>
+          <ToggleSwitch label="Active customer" {...register('active')} />
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setModalOpen(false)} className="rounded-md border border-[var(--border)] px-3.5 py-2 text-xs font-medium">Cancel</button>
             <button type="submit" disabled={saveMutation.isPending} className="rounded-md bg-[var(--accent)] px-3.5 py-2 text-xs font-medium text-[var(--accent-fg)]">Save Customer</button>

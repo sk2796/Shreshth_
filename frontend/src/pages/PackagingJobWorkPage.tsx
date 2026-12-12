@@ -13,7 +13,7 @@ import type {
 } from '../types/erp';
 import { DataTable, type ColumnDef } from '../components/DataTable';
 import { ModalDialog } from '../components/ModalDialog';
-import { FormField, SelectInput, TextInput } from '../components/FormControls';
+import { FormField, SelectInput, TextInput, ToggleSwitch } from '../components/FormControls';
 
 export function PackagingJobWorkPage() {
   const { hasAnyRole } = useAuth();
@@ -322,10 +322,7 @@ export function PackagingJobWorkPage() {
               </SelectInput>
             )}</FormField>
           </div>
-          <label className="flex items-center gap-2 text-xs">
-            <input type="checkbox" {...recvForm.register('reconcileFinal')} />
-            Final reconciliation (compute process loss &amp; close contractor balance)
-          </label>
+          <ToggleSwitch label="Final reconciliation (compute process loss & close contractor balance)" {...recvForm.register('reconcileFinal')} />
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setReceiveOrder(null)} className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm">Cancel</button>
             <button type="submit" disabled={recvMut.isPending} className="rounded-lg bg-[var(--accent)] px-4 py-1.5 text-sm font-medium text-[var(--accent-fg)]">Receive &amp; Reconcile</button>
