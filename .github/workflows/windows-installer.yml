@@ -37,6 +37,8 @@ jobs:
           Invoke-WebRequest -Uri "https://get.enterprisedb.com/postgresql/$pgZip" -OutFile $pgZip
           Expand-Archive -Path $pgZip -DestinationPath "." -Force
           Remove-Item $pgZip
+          # Trim docs, headers, debug symbols, and pgAdmin so WiX light.exe stays well under the 2GB MSI CAB limit
+          Remove-Item -Path ".\pgsql\doc", ".\pgsql\include", ".\pgsql\symbols", ".\pgsql\pgAdmin*" -Recurse -Force -ErrorAction SilentlyContinue
 
       - name: Build Windows Installer (.exe)
         shell: pwsh
