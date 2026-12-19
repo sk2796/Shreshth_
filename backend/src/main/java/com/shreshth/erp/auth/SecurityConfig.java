@@ -90,7 +90,9 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
         List<String> origins = securityProperties.corsAllowedOrigins();
-        config.setAllowedOrigins(origins != null ? origins : List.of("http://localhost:5173"));
+        List<String> patterns = new java.util.ArrayList<>(origins != null ? origins : List.of("http://localhost:5173"));
+        patterns.add("https://*.run.app");
+        config.setAllowedOriginPatterns(patterns);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Correlation-ID"));
         config.setExposedHeaders(List.of("X-Correlation-ID"));
